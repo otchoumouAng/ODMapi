@@ -1,0 +1,2 @@
+- Recupère lotId dans V5_StatutStockLot_Select
+- Les paramètres dans V2_MouvementStock_Select ne fonctionne pas
