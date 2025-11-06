@@ -208,8 +208,16 @@ namespace odm_api.Controllers
                             return NotFound("L'enregistrement de transfert est introuvable (TransfertID: " + lotDetail.IdTransfert + ").");
                         }
 
+                        // *** LA CORRECTION EST ICI ***
+                        // Nous ne devons pas faire confiance au RowVersionKey du client (dto.RowVersionKey),
+                        // car il pourrait être obsolète (stale) et causer une erreur de concurrence.
+                        // Nous devons utiliser le RowVersionKey que nous venons de lire de la base de données,
+                        // qui se trouve dans lotDetail.RowVersionKey.
+                        dto.RowVersionKey = lotDetail.RowVersionKey;
+
+
                         // Étape A: Appeler la SP de Réception
-                        // On utilise l'ID du Transfert et le RowVersionKey du DTO (envoyé par le client)
+                        // On utilise l'ID du Transfert et le RowVersionKey (maintenant à jour) du DTO
                         _repository.UpdateReception(lotDetail.IdTransfert, dto, transfertRef, conn, tran);
 
                         // Étape B: Créer l'objet Mouvement de Stock (Entrée)

@@ -71,6 +71,14 @@ namespace odm_api.Repositories
             }
         }
         
+        /// <summary>
+        /// Appelle la SP de réception
+        /// </summary>
+        /// <param name="id">L'ID du *TRANSFERT* (tfID)</param>
+        /// <param name="reception">Le DTO de réception</param>
+        /// <param name="transfertRef">Référence (non utilisée ici, mais conservée pour la signature)</param>
+        /// <param name="conn">Connexion SQL</param>
+        /// <param name="tran">Transaction SQL</param>
         public void UpdateReception(Guid id, ReceptionDto reception, TransfertLot transfertRef, SqlConnection conn, SqlTransaction tran)
         {
             // Utilise la procédure de réception standard
@@ -79,7 +87,7 @@ namespace odm_api.Repositories
                 cmd.CommandType = CommandType.StoredProcedure;
                 
                 // --- Mappage des paramètres ---
-                cmd.Parameters.AddWithValue("@ID", id);
+                cmd.Parameters.AddWithValue("@ID", id); // ID du Transfert
                 cmd.Parameters.AddWithValue("@dateReception", reception.DateReception);
                 cmd.Parameters.AddWithValue("@destinationID", reception.DestinationID);
                 cmd.Parameters.AddWithValue("@ModificationUser", reception.ModificationUser);
@@ -117,130 +125,102 @@ namespace odm_api.Repositories
         public List<TransfertLot> GetAllTransferts()
         {
             // Utilise la procédure de sélection standard
-            // Note: GetTransfertsAvecFiltres utilise @EnTransit = 1 par défaut, 
-            // ceci ne retournera que les transferts EN TRANSIT.
-            // Si vous voulez TOUS les transferts, il faut modifier GetTransfertsAvecFiltres
-            // ou utiliser une autre méthode.
-            
-            // Pour l'instant, nous modifions GetTransfertsAvecFiltres pour qu'il utilise 
-            // @EnTransit = 0 par défaut pour le GetAll().
             var cmd = new SqlCommand("V5_Transfert_Lot_Select");
-            cmd.Parameters.AddWithValue("@EnTransit", 0); // Force "Tous" pour GetAll
+            cmd.Parameters.AddWithValue("@EnTransit", 0); // Force "Tous"
             return GetTransfertsAvecFiltres(cmd);
         }
 
+        // =================================================================
+        // VÉRIFIEZ QUE VOTRE CODE CONTIENT BIEN CETTE VERSION DE GetTransfertById
+        // =================================================================
+
+        /// <summary>
+        /// Récupère un transfert par son *ID DE TRANSFERT* en utilisant une requête SQL directe
+        /// pour garantir que tous les champs nécessaires à la création du mouvement
+        /// de stock (CertificationID, ProduitID, SacTypeID) sont récupérés.
+        /// </summary>
         public TransfertLot? GetTransfertById(Guid id)
         {
-            // Utilise la procédure de sélection standard
-            var cmd = new SqlCommand("V5_Transfert_Lot_Select");
-            
-            // *** CORRECTION APPLIQUÉE ICI ***
-            // On n'appelle PAS GetTransfertsAvecFiltres() car il force @EnTransit = 1 par défaut.
-            // On exécute la commande nous-mêmes avec les filtres "Tous"
-            // pour être sûr de trouver l'enregistrement par son ID.
+            TransfertLot? transfert = null;
 
-            var transferts = new List<TransfertLot>();
+            // Cette requête est conçue pour être robuste et récupérer UNIQUEMENT
+            // les champs nécessaires à la logique de UpdateReception.
+            string sql = @"
+                SELECT 
+                    TF.tfID AS ID,
+                    TF.tfCampagneID AS CampagneID,
+                    TF.tfSiteID AS SiteID,
+                    TF.tfLotID AS LotID,
+                    TF.tfNumeroExpedition AS NumeroExpedition,
+                
+                    LOT.ltNumeroLot AS NumeroLot,
+                    LOT.ltExportateurID AS ExportateurID,
+                
+                    -- Ajout des champs manquants pour le MouvementStock
+                    LOT.ltCertificationID AS CertificationID,
+                    LOT.ltProduitID AS ProduitID,
+                    
+                    -- Récupération du SacTypeID depuis le Mouvement de Sortie
+                    MS.mvEmballageTypeID AS SacTypeID
+
+                FROM 
+                    dbo.V5_Transfert_Lot TF
+                LEFT JOIN 
+                    dbo.V2_Lot LOT ON TF.tfLotID = LOT.ltID
+                LEFT JOIN
+                    -- On joint le mouvement de stock de SORTIE (Sens = -1)
+                    dbo.V2_MouvementStock MS ON TF.tfID = MS.mvObjetEnStockID AND MS.mvSens = -1
+                WHERE 
+                    TF.tfID = @ID;
+            ";
+
             using (var conn = _dbService.GetConnection())
             {
-                conn.Open();
-                cmd.Connection = conn;
-                cmd.CommandType = CommandType.StoredProcedure;
-
-                // Assurer que tous les paramètres par défaut sont définis
-                cmd.Parameters.AddWithValue("@CropYear", "{Tous}");
-                cmd.Parameters.AddWithValue("@StartDate", DBNull.Value);
-                cmd.Parameters.AddWithValue("@EndDate", DBNull.Value);
-                cmd.Parameters.AddWithValue("@siteID", -1);
-                cmd.Parameters.AddWithValue("@ExportateurID", -1);
-                cmd.Parameters.AddWithValue("@statut", "-1");
-                cmd.Parameters.AddWithValue("@MagasinExpeditionID", -1);
-                cmd.Parameters.AddWithValue("@MagasinReceptionID", -1);
-                
-                // *** LA CORRECTION CLÉ EST ICI ***
-                // On force @EnTransit = 0 (la clause "where" de la SP pour @EnTransit=0 
-                // est le filtre général qui permet de tout voir)
-                cmd.Parameters.AddWithValue("@EnTransit", 0); 
-
-
-                using (var reader = cmd.ExecuteReader())
+                using (var cmd = new SqlCommand(sql, conn))
                 {
-                    while (reader.Read())
+                    cmd.CommandType = CommandType.Text; // C'est du texte SQL, pas une SP
+                    cmd.Parameters.AddWithValue("@ID", id);
+
+                    conn.Open();
+                    using (var reader = cmd.ExecuteReader())
                     {
-                        transferts.Add(MapTransfertLotFromReader(reader));
+                        if (reader.Read())
+                        {
+                            transfert = new TransfertLot
+                            {
+                                // Mapper les champs essentiels pour la réception
+                                ID = reader.GetGuid(reader.GetOrdinal("ID")),
+                                CampagneID = reader.GetString(reader.GetOrdinal("CampagneID")),
+                                SiteID = reader.GetInt32(reader.GetOrdinal("SiteID")),
+                                LotID = reader.GetGuid(reader.GetOrdinal("LotID")),
+                                
+                                // Ajout de la vérification IsDBNull pour les champs string
+                                NumeroExpedition = reader.IsDBNull(reader.GetOrdinal("NumeroExpedition")) ? null : reader.GetString(reader.GetOrdinal("NumeroExpedition")),
+                                NumeroLot = reader.IsDBNull(reader.GetOrdinal("NumeroLot")) ? null : reader.GetString(reader.GetOrdinal("NumeroLot")),
+                                
+                                ExportateurID = reader.IsDBNull(reader.GetOrdinal("ExportateurID")) ? 0 : reader.GetInt32(reader.GetOrdinal("ExportateurID")), // Assumant 0 par défaut si null
+                                
+                                // Mappage des nouveaux champs
+                                CertificationID = reader.IsDBNull(reader.GetOrdinal("CertificationID")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("CertificationID")),
+                                ProduitID = reader.IsDBNull(reader.GetOrdinal("ProduitID")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("ProduitID")),
+                                SacTypeID = reader.IsDBNull(reader.GetOrdinal("SacTypeID")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("SacTypeID"))
+                                
+                                // Note: Les autres champs (DateExpedition, PoidsExpedition, etc.) 
+                                // ne sont pas lus car ils ne sont pas nécessaires pour 
+                                // la création du Mouvement d'Entrée.
+                            };
+                        }
                     }
                 }
             }
             
-            // On filtre en C# pour l'ID spécifique après avoir tout récupéré
-            return transferts.FirstOrDefault(t => t.ID == id);
+            return transfert;
         }
 
 
-       /* public List<TransfertLot> GetTransfertsFiltres(int magasinReceptionId, DateTime? startDate, DateTime? endDate)
-        {
-            DateTime finalEndDate = endDate ?? DateTime.Now;
-            DateTime finalStartDate = startDate ?? finalEndDate.AddMonths(-1);
-
-            // Utilise la procédure de sélection standard
-            var cmd = new SqlCommand("V5_Transfert_Lot_Select");
-            cmd.Parameters.AddWithValue("@StartDate", finalStartDate);
-            cmd.Parameters.AddWithValue("@EndDate", finalEndDate);
-            // On filtre pour les lots en transit
-            cmd.Parameters.AddWithValue("@EnTransit", 1); 
-            
-            var transferts = GetTransfertsAvecFiltres(cmd);
-            // On filtre en C# pour le magasin de réception théorique
-            return transferts.Where(t => t.MagReceptionTheoID == magasinReceptionId).ToList();
-        }*/
-
-
-       /* public List<TransfertLot> GetTransitForConnectedMagasin(int magasinReceptionId, string? campagne, int? siteId)
-        {
-            DateTime finalEndDate = endDate ?? DateTime.Now;
-            DateTime finalStartDate = startDate ?? finalEndDate.AddMonths(-1);
-
-            // Utilise la procédure de sélection standard
-            var cmd = new SqlCommand("V4_Lot_SelectLotReception");
-            cmd.Parameters.AddWithValue("@MagasinID", magasinReceptionId);
-            cmd.Parameters.AddWithValue("@CropYear", campagne);
-            cmd.Parameters.AddWithValue("@siteID", siteId); 
-            
-            using (var reader = cmd.ExecuteReader())
-            {
-                while (reader.Read())
-                {
-                    transferts.Add(MapTransfertLotFromReader(reader));
-                }
-            }
-            
-        }*/
-
-
-
-        /*public List<LotPourReceptionDto> GetTransitForConnectedMagasin(int magasinReceptionId, string campagne, int siteId)
-        {
-            var lots = new List<LotPourReceptionDto>();
-
-            
-            using (var cmd = new SqlCommand("V4_Lot_SelectLotReception", conn))
-            {
-                cmd.CommandType = System.Data.CommandType.StoredProcedure;
-                cmd.Parameters.AddWithValue("@MagasinID", magasinReceptionId);
-                cmd.Parameters.AddWithValue("@CropYear", campagne);
-                cmd.Parameters.AddWithValue("@siteID", siteId);
-
-                conn.Open();
-                using (var reader = cmd.ExecuteReader())
-                {
-                    while (reader.Read())
-                    {
-                        lots.Add(MapLotReceptionFromReader(reader));
-                    }
-                }
-            } 
-           
-            return lots;
-        }*/
+        // =================================================================
+        // FIN DE LA VÉRIFICATION
+        // =================================================================
 
 
         // Dans TransfertLotRepository.cs
@@ -248,11 +228,9 @@ namespace odm_api.Repositories
         {
             var lots = new List<LotPourReceptionDto>();
 
-            // 1. DÉCLARATION DE 'conn'
-            // Vous devez obtenir la connexion depuis votre DatabaseService
             using (var conn = _dbService.GetConnection())
             {
-                // 2. Le 'conn' existe maintenant et peut être passé au 'cmd'
+                // Utilise la SP "qui fonctionne"
                 using (var cmd = new SqlCommand("V4_Lot_SelectLotReception", conn))
                 {
                     cmd.CommandType = System.Data.CommandType.StoredProcedure;
@@ -260,7 +238,6 @@ namespace odm_api.Repositories
                     cmd.Parameters.AddWithValue("@CropYear", campagne);
                     cmd.Parameters.AddWithValue("@siteID", siteId);
 
-                    // 3. Le 'conn' existe maintenant et peut être ouvert
                     conn.Open();
                     using (var reader = cmd.ExecuteReader())
                     {
@@ -280,9 +257,10 @@ namespace odm_api.Repositories
 
         private LotPourReceptionDto MapLotReceptionFromReader(SqlDataReader reader)
         {
+            // Mappage basé sur la SP V4_Lot_SelectLotReception
             return new LotPourReceptionDto
             {
-                ID = reader.GetGuid(reader.GetOrdinal("ID")),
+                ID = reader.GetGuid(reader.GetOrdinal("ID")), // C'est le ltID
                 CampagneID = reader.GetString(reader.GetOrdinal("CampagneID")),
                 SiteID = reader.GetInt32(reader.GetOrdinal("SiteID")),
                 SiteNom = reader.GetString(reader.GetOrdinal("SiteNom")),
@@ -310,7 +288,7 @@ namespace odm_api.Repositories
                 using (var cmd = new SqlCommand("V4_Lot_GetForReception", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@ID", id);
+                    cmd.Parameters.AddWithValue("@ID", id); // id est le LotID
 
                     conn.Open();
                     using (var reader = cmd.ExecuteReader())
@@ -331,13 +309,13 @@ namespace odm_api.Repositories
         {
             return new LotDetailReceptionDto
             {
-                ID = reader.GetGuid(reader.GetOrdinal("ID")),
+                ID = reader.GetGuid(reader.GetOrdinal("ID")), // LotID
                 CampagneID = reader.IsDBNull(reader.GetOrdinal("CampagneID")) ? null : reader.GetString(reader.GetOrdinal("CampagneID")),
                 SiteID = reader.GetInt32(reader.GetOrdinal("SiteID")),
                 NumeroLot = reader.IsDBNull(reader.GetOrdinal("NumeroLot")) ? null : reader.GetString(reader.GetOrdinal("NumeroLot")),
                 DateLot = reader.IsDBNull(reader.GetOrdinal("DateLot")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("DateLot")),
                 DateExpedition = reader.IsDBNull(reader.GetOrdinal("DateExpedition")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("DateExpedition")),
-                IdTransfert = reader.GetGuid(reader.GetOrdinal("IdTransfert")),
+                IdTransfert = reader.GetGuid(reader.GetOrdinal("IdTransfert")), // TransfertID
                 NumeroTransfert = reader.IsDBNull(reader.GetOrdinal("NumeroTransfert")) ? null : reader.GetString(reader.GetOrdinal("NumeroTransfert")),
                 BordereauExpedition = reader.IsDBNull(reader.GetOrdinal("BordereauExpedition")) ? null : reader.GetString(reader.GetOrdinal("BordereauExpedition")),
                 ImmTracteurExpedition = reader.IsDBNull(reader.GetOrdinal("ImmTracteurExpedition")) ? null : reader.GetString(reader.GetOrdinal("ImmTracteurExpedition")),
@@ -357,7 +335,7 @@ namespace odm_api.Repositories
                 CreationDate = reader.GetDateTime(reader.GetOrdinal("CreationDate")),
                 ModificationUtilisateur = reader.IsDBNull(reader.GetOrdinal("ModificationUtilisateur")) ? null : reader.GetString(reader.GetOrdinal("ModificationUtilisateur")),
                 ModificationDate = reader.IsDBNull(reader.GetOrdinal("ModificationDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("ModificationDate")),
-                RowVersionKey = reader.IsDBNull(reader.GetOrdinal("TransfertRowVersionKey")) ? null : (byte[])reader.GetValue(reader.GetOrdinal("TransfertRowVersionKey")),
+                RowVersionKey = reader.IsDBNull(reader.GetOrdinal("TransfertRowVersionKey")) ? null : (byte[])reader.GetValue(reader.GetOrdinal("TransfertRowVersionKey")), // RowVersion du Transfert
                 SiteNom = reader.IsDBNull(reader.GetOrdinal("SiteNom")) ? null : reader.GetString(reader.GetOrdinal("SiteNom")),
                 ReferenceCoop = reader.IsDBNull(reader.GetOrdinal("ReferenceCoop")) ? null : reader.GetString(reader.GetOrdinal("ReferenceCoop")),
                 EstCertifie = reader.GetInt32(reader.GetOrdinal("EstCertifie")),
@@ -373,7 +351,7 @@ namespace odm_api.Repositories
 
 
 
-        // Méthode privée pour exécuter la lecture
+        // Méthode privée pour exécuter la lecture (utilisée par GetAllTransferts)
         private List<TransfertLot> GetTransfertsAvecFiltres(SqlCommand cmd)
         {
             var transferts = new List<TransfertLot>();
@@ -394,9 +372,7 @@ namespace odm_api.Repositories
                 if (!cmd.Parameters.Contains("@MagasinReceptionID")) cmd.Parameters.AddWithValue("@MagasinReceptionID", -1);
                 
                 // Le paramètre @EnTransit DOIT être fourni par la méthode appelante 
-                // (ex: GetTransitForConnectedMagasin met 1, GetAll met 0)
-                // On met une valeur par défaut "sûre" (0) si jamais elle n'est pas fournie.
-                if (!cmd.Parameters.Contains("@EnTransit")) cmd.Parameters.AddWithValue("@EnTransit", 0);
+                if (!cmd.Parameters.Contains("@EnTransit")) cmd.Parameters.AddWithValue("@EnTransit", 0); // Défaut sûr
 
 
                 using (var reader = cmd.ExecuteReader())
@@ -407,12 +383,14 @@ namespace odm_api.Repositories
                     }
                 }
             }
-            return transferts; // <-- Le return est bien ici
+            return transferts;
         }
 
         private TransfertLot MapTransfertLotFromReader(SqlDataReader reader)
         {
             // Mappage corrigé pour la nullabilité
+            // ATTENTION: CE MAPPER NE LIT PAS CertificationID, ProduitID, SacTypeID
+            // C'est pourquoi GetTransfertById a sa propre requête SQL et mappage.
             return new TransfertLot
             {
                 ID = reader.GetGuid(reader.GetOrdinal("ID")),
@@ -443,7 +421,7 @@ namespace odm_api.Repositories
                 NombreSacsReception = reader.IsDBNull(reader.GetOrdinal("NombreSacsReception")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("NombreSacsReception")),
                 NombrePaletteReception = reader.IsDBNull(reader.GetOrdinal("NombrePaletteReception")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("NombrePaletteReception")),
                 PoidsNetReception = reader.IsDBNull(reader.GetOrdinal("PoidsNetReception")) ? (decimal?)null : reader.GetDecimal(reader.GetOrdinal("PoidsNetReception")),
-                PoidsBrutReception = reader.IsDBNull(reader.GetOrdinal("PoidsBrutReception")) ? (decimal?)null : reader.GetDecimal(reader.GetOrdinal("PoidsBrutReception")), // CORRECTION: PoidsBrutReception
+                PoidsBrutReception = reader.IsDBNull(reader.GetOrdinal("PoidsBrutReception")) ? (decimal?)null : reader.GetDecimal(reader.GetOrdinal("PoidsBrutReception")), 
                 TareSacsReception = reader.IsDBNull(reader.GetOrdinal("TareSacsReception")) ? (decimal?)null : reader.GetDecimal(reader.GetOrdinal("TareSacsReception")),
                 TarePaletteReception = reader.IsDBNull(reader.GetOrdinal("TarePaletteReception")) ? (decimal?)null : reader.GetDecimal(reader.GetOrdinal("TarePaletteReception")),
                 ImmTracteurReception = reader.IsDBNull(reader.GetOrdinal("ImmTracteurReception")) ? null : reader.GetString(reader.GetOrdinal("ImmTracteurReception")),
