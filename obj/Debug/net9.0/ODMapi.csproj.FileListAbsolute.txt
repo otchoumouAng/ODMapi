@@ -78,9 +78,4 @@ E:\Odm\ODMapi\bin\Debug\net9.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.
 E:\Odm\ODMapi\bin\Debug\net9.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
 E:\Odm\ODMapi\bin\Debug\net9.0\runtimes\win\lib\net9.0\System.Diagnostics.EventLog.dll
 E:\Odm\ODMapi\bin\Debug\net9.0\runtimes\win\lib\net9.0\System.Security.Cryptography.Pkcs.dll
-E:\Odm\ODMapi\bin\Debug\net9.0\publish-2025-10-08\publish\web.config
-E:\Odm\ODMapi\bin\Debug\net9.0\publish-2025-10-08\publish\appsettings.Development.json
-E:\Odm\ODMapi\bin\Debug\net9.0\publish-2025-10-08\publish\appsettings.json
-E:\Odm\ODMapi\bin\Debug\net9.0\publish-2025-10-08\publish\ODMapi.deps.json
-E:\Odm\ODMapi\bin\Debug\net9.0\publish-2025-10-08\publish\ODMapi.runtimeconfig.json
-E:\Odm\ODMapi\bin\Debug\net9.0\publish-2025-10-08\publish\ODMapi.staticwebassets.endpoints.json
+E:\Odm\ODMapi\obj\Debug\net9.0\ODMapi.sourcelink.json

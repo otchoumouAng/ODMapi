@@ -78,3 +78,4 @@ E:\Odm\ODMapi\obj\Release\net9.0\refint\ODMapi.dll
 E:\Odm\ODMapi\obj\Release\net9.0\ODMapi.pdb
 E:\Odm\ODMapi\obj\Release\net9.0\ODMapi.genruntimeconfig.cache
 E:\Odm\ODMapi\obj\Release\net9.0\ref\ODMapi.dll
+E:\Odm\ODMapi\obj\Release\net9.0\ODMapi.sourcelink.json

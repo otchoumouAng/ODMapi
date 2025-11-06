@@ -7,25 +7,25 @@ namespace odm_api.Models
     {
         public Guid ID { get; set; }
         public int MagasinID { get; set; }
-        public string MagasinNom { get; set; }
-        public string CampagneID { get; set; }
+        public string? MagasinNom { get; set; } // Nullable
+        public string CampagneID { get; set; } // Non-nullable (requis)
         public int? ExportateurID { get; set; }
-        public string ExportateurNom { get; set; }
+        public string? ExportateurNom { get; set; } // Nullable
         public int MouvementTypeID { get; set; }
-        public string MouvementTypeDesignation { get; set; }
+        public string? MouvementTypeDesignation { get; set; } // Nullable
         public int? CertificationID { get; set; }
-        public string CertificationDesignation { get; set; }
+        public string? CertificationDesignation { get; set; } // Nullable
         public int? SacTypeID { get; set; }
-        public string SacTypeDesignation { get; set; }
+        public string? SacTypeDesignation { get; set; } // Nullable
         public Guid? ObjetEnStockID { get; set; }
         public int? ObjetEnStockType { get; set; }
         public int? EmplacementID { get; set; }
-        public string EmplacementDesignation { get; set; }
+        public string? EmplacementDesignation { get; set; } // Nullable
         public int SiteID { get; set; }
-        public string SiteNom { get; set; }
-        public string Reference1 { get; set; }
-        public string Reference2 { get; set; }
-        public string Reference3 { get; set; }
+        public string? SiteNom { get; set; } // Nullable
+        public string? Reference1 { get; set; } // Nullable
+        public string? Reference2 { get; set; } // Nullable
+        public string? Reference3 { get; set; } // Nullable
         public DateTime DateMouvement { get; set; }
         public short Sens { get; set; }
         public int Quantite { get; set; }
@@ -35,18 +35,17 @@ namespace odm_api.Models
         public decimal PoidsNetLivre { get; set; }
         public decimal RetentionPoids { get; set; }
         public decimal PoidsNetAccepte { get; set; }
-        public string Statut { get; set; }
-        public string Commentaire { get; set; }
+        public string Statut { get; set; } // Non-nullable (requis)
+        public string? Commentaire { get; set; } // Nullable
         public bool? Desactive { get; set; }
-        public string ApprobationUtilisateur { get; set; }
+        public string? ApprobationUtilisateur { get; set; } // Nullable
         public DateTime? ApprobationDate { get; set; }
-        public string CreationUtilisateur { get; set; }
+        public string CreationUtilisateur { get; set; } // Non-nullable (requis)
         public DateTime CreationDate { get; set; }
-        public string ModificationUtilisateur { get; set; }
+        public string? ModificationUtilisateur { get; set; } // Nullable
         public DateTime? ModificationDate { get; set; }
-        public byte[]? RowVersionKey { get; set; }
+        public byte[]? RowVersionKey { get; set; } // Nullable
         public int? ProduitID { get; set; }
-        // AJOUT: Propriété ajoutée pour correspondre à la procédure stockée
         public Guid? LotID { get; set; }
     }
 }

@@ -4,10 +4,14 @@ using odm_api.Services;
 using System.Data;
 using System.Data.SqlTypes;
 using odm_api.Models.DTOs;
+using System; // Ajout pour Guid
+using System.Collections.Generic; // Ajout pour List
+using System.Linq; // Ajout pour FirstOrDefault
 
 namespace odm_api.Repositories
 {
-    public class MouvementStockRepository
+    // MODIFIÉ: Implémente l'interface
+    public class MouvementStockRepository : IMouvementStockRepository
     {
         private readonly DatabaseService _dbService;
 
@@ -35,9 +39,9 @@ namespace odm_api.Repositories
                     cmd.Parameters.AddWithValue("@datedebut", (object)filters.DateDebut ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@datefin", (object)filters.DateFin ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@siteID", filters.SiteID ?? -1);
-                    cmd.Parameters.AddWithValue("@certificationID", -1);
-                    cmd.Parameters.AddWithValue("@status", "-1");
-                    cmd.Parameters.AddWithValue("@EmplacementID", 1);
+                    cmd.Parameters.AddWithValue("@certificationID", -1); // Paramètres fixes
+                    cmd.Parameters.AddWithValue("@status", "-1");         // Paramètres fixes
+                    cmd.Parameters.AddWithValue("@EmplacementID", 1);    // Paramètres fixes
 
                     using (var reader = cmd.ExecuteReader())
                     {
@@ -62,110 +66,64 @@ namespace odm_api.Repositories
             using (var conn = _dbService.GetConnection())
             {
                 conn.Open();
-                using (var cmd = new SqlCommand("V2_MouvementStock_New", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-
-                    // Paramètres obligatoires
-                    cmd.Parameters.AddWithValue("@magasinId", mouvement.MagasinID);
-                    cmd.Parameters.AddWithValue("@campagneID", mouvement.CampagneID);
-                    cmd.Parameters.AddWithValue("@exportateurId", (object)mouvement.ExportateurID ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@certificationId", (object)mouvement.CertificationID ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@datemouvement", mouvement.DateMouvement);
-                    cmd.Parameters.AddWithValue("@sens", mouvement.Sens);
-                    cmd.Parameters.AddWithValue("@mouvementTypeId", mouvement.MouvementTypeID);
-                    cmd.Parameters.AddWithValue("@objectEnStockID", (object)mouvement.ObjetEnStockID ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@objectEnStockType", (object)mouvement.ObjetEnStockType ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@quantite", mouvement.Quantite);
-                    cmd.Parameters.AddWithValue("@statut", (object)mouvement.Statut ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@reference1", (object)mouvement.Reference1 ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@reference2", (object)mouvement.Reference2 ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@poidsbrut", mouvement.PoidsBrut);
-                    cmd.Parameters.AddWithValue("@tarebags", mouvement.TareSacs);
-                    cmd.Parameters.AddWithValue("@tarepalette", mouvement.TarePalettes);
-                    cmd.Parameters.AddWithValue("@poidsnetlivre", mouvement.PoidsNetLivre);
-                    cmd.Parameters.AddWithValue("@retention", mouvement.RetentionPoids);
-                    cmd.Parameters.AddWithValue("@poidsnetaccepte", mouvement.PoidsNetAccepte);
-                    cmd.Parameters.AddWithValue("@CreationUser", (object)mouvement.CreationUtilisateur ?? DBNull.Value);
-                    
-                    cmd.Parameters.AddWithValue("@EmplacementID", (object)mouvement.EmplacementID ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@sactypeId", (object)mouvement.SacTypeID ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@commentaire", (object)mouvement.Commentaire ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@SiteID", mouvement.SiteID); // Ce paramètre est maintenant à la bonne place
-                    cmd.Parameters.AddWithValue("@produitID", (object)mouvement.ProduitID ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@lotID", (object)mouvement.LotID ?? DBNull.Value);
-
-                    // Paramètres de sortie
-                    var idParam = cmd.Parameters.Add(new SqlParameter("@ID", SqlDbType.UniqueIdentifier) { Direction = ParameterDirection.Output });
-                    var rvParam = cmd.Parameters.Add(new SqlParameter("@RowVersion", SqlDbType.Timestamp) { Direction = ParameterDirection.Output });
-                    var errParam = cmd.Parameters.Add(new SqlParameter("@ErrorMessage", SqlDbType.VarChar, 1000) { Direction = ParameterDirection.Output });
-                    
-                    cmd.ExecuteNonQuery();
-
-                    string errorMessage = errParam.Value is DBNull ? null : errParam.Value.ToString();
-                    if (!string.IsNullOrEmpty(errorMessage))
-                    {
-                        throw new Exception("Erreur retournée par la base de données : " + errorMessage);
-                    }
-
-                    mouvement.ID = idParam.Value is DBNull ? Guid.Empty : (Guid)idParam.Value;
-                    mouvement.RowVersionKey = rvParam.Value is DBNull ? null : (byte[])rvParam.Value;
-                }
+                AddMouvementTransactionnel(mouvement, conn, null);
             }
         }
-
-        public void UpdateMouvement(MouvementStock mouvement)
+        
+        
+        public void AddMouvementTransactionnel(MouvementStock mouvement, SqlConnection conn, SqlTransaction tran)
         {
-            using (var conn = _dbService.GetConnection())
+            using (var cmd = new SqlCommand("V2_MouvementStock_New", conn, tran)) 
             {
-                conn.Open();
-                using (var cmd = new SqlCommand("V2_MouvementStock_Modify", conn))
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.AddWithValue("@magasinId", mouvement.MagasinID);
+                cmd.Parameters.AddWithValue("@campagneID", mouvement.CampagneID);
+                cmd.Parameters.AddWithValue("@exportateurId", (object)mouvement.ExportateurID ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@certificationId", (object)mouvement.CertificationID ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@datemouvement", mouvement.DateMouvement);
+                cmd.Parameters.AddWithValue("@sens", mouvement.Sens);
+                cmd.Parameters.AddWithValue("@mouvementTypeId", mouvement.MouvementTypeID);
+                cmd.Parameters.AddWithValue("@objectEnStockID", (object)mouvement.ObjetEnStockID ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@objectEnStockType", (object)mouvement.ObjetEnStockType ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@quantite", mouvement.Quantite);
+                cmd.Parameters.AddWithValue("@statut", (object)mouvement.Statut ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@reference1", (object)mouvement.Reference1 ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@reference2", (object)mouvement.Reference2 ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@poidsbrut", mouvement.PoidsBrut);
+                cmd.Parameters.AddWithValue("@tarebags", mouvement.TareSacs);
+                cmd.Parameters.AddWithValue("@tarepalette", mouvement.TarePalettes);
+                cmd.Parameters.AddWithValue("@poidsnetlivre", mouvement.PoidsNetLivre);
+                cmd.Parameters.AddWithValue("@retention", mouvement.RetentionPoids);
+                cmd.Parameters.AddWithValue("@poidsnetaccepte", mouvement.PoidsNetAccepte);
+                cmd.Parameters.AddWithValue("@CreationUser", (object)mouvement.CreationUtilisateur ?? DBNull.Value);
+                
+                cmd.Parameters.AddWithValue("@EmplacementID", (object)mouvement.EmplacementID ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@sactypeId", (object)mouvement.SacTypeID ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@commentaire", (object)mouvement.Commentaire ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@SiteID", mouvement.SiteID);
+                cmd.Parameters.AddWithValue("@produitID", (object)mouvement.ProduitID ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@lotID", (object)mouvement.LotID ?? DBNull.Value);
+
+                // Paramètres de sortie
+                var idParam = cmd.Parameters.Add(new SqlParameter("@ID", SqlDbType.UniqueIdentifier) { Direction = ParameterDirection.Output });
+                var rvParam = cmd.Parameters.Add(new SqlParameter("@RowVersion", SqlDbType.Timestamp) { Direction = ParameterDirection.Output });
+                var errParam = cmd.Parameters.Add(new SqlParameter("@ErrorMessage", SqlDbType.VarChar, 1000) { Direction = ParameterDirection.Output });
+                
+                cmd.ExecuteNonQuery();
+
+                string errorMessage = errParam.Value is DBNull ? null : errParam.Value.ToString();
+                if (!string.IsNullOrEmpty(errorMessage))
                 {
-                    cmd.CommandType = CommandType.StoredProcedure;
-
-                    // Paramètres d'entrée
-                    cmd.Parameters.AddWithValue("@ID", mouvement.ID);
-                    cmd.Parameters.AddWithValue("@magasinId", mouvement.MagasinID);
-                    cmd.Parameters.AddWithValue("@campagneID", mouvement.CampagneID);
-                    cmd.Parameters.AddWithValue("@exportateurId", (object)mouvement.ExportateurID ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@datemouvement", mouvement.DateMouvement);
-                    cmd.Parameters.AddWithValue("@sens", mouvement.Sens);
-                    cmd.Parameters.AddWithValue("@mouvementTypeId", mouvement.MouvementTypeID);
-                    cmd.Parameters.AddWithValue("@NumeroBordereau", (object)mouvement.Reference1 ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@reference", (object)mouvement.Reference2 ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@quantite", mouvement.Quantite);
-                    cmd.Parameters.AddWithValue("@poidsbrut", mouvement.PoidsBrut);
-                    cmd.Parameters.AddWithValue("@tarebags", mouvement.TareSacs);
-                    cmd.Parameters.AddWithValue("@tarepalette", mouvement.TarePalettes);
-                    cmd.Parameters.AddWithValue("@poidsnetlivre", mouvement.PoidsNetLivre);
-                    cmd.Parameters.AddWithValue("@retention", mouvement.RetentionPoids);
-                    cmd.Parameters.AddWithValue("@poidsnetaccepte", mouvement.PoidsNetAccepte);
-                    cmd.Parameters.AddWithValue("@commentaire", (object)mouvement.Commentaire ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@ModificationUser", (object)mouvement.ModificationUtilisateur ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@EmplacementID", (object)mouvement.EmplacementID ?? DBNull.Value);
-                    
-                    var rvParam = cmd.Parameters.Add("@RowVersion", SqlDbType.Timestamp);
-                    rvParam.Direction = ParameterDirection.InputOutput;
-                    rvParam.Value = (object)mouvement.RowVersionKey ?? DBNull.Value;
-
-                    var errParam = cmd.Parameters.Add("@ErrorMessage", SqlDbType.VarChar, 1000);
-                    errParam.Direction = ParameterDirection.Output;
-
-                    cmd.ExecuteNonQuery();
-                    
-                    string errorMessage = errParam.Value != DBNull.Value ? errParam.Value.ToString() : null;
-                    if (!string.IsNullOrEmpty(errorMessage))
-                    {
-                         throw new Exception("Erreur retournée par la base de données : " + errorMessage);
-                    }
-                    
-                    if (rvParam.Value != DBNull.Value)
-                    {
-                        mouvement.RowVersionKey = (byte[])rvParam.Value;
-                    }
+                    // L'exception remontera au Controller qui fera le Rollback
+                    throw new Exception("Erreur (MouvementStockRepo): " + errorMessage);
                 }
+
+                mouvement.ID = idParam.Value is DBNull ? Guid.Empty : (Guid)idParam.Value;
+                mouvement.RowVersionKey = rvParam.Value is DBNull ? null : (byte[])rvParam.Value;
             }
         }
+
 
         private MouvementStock MapMouvementStockFromReader(SqlDataReader reader)
         {
@@ -215,3 +173,4 @@ namespace odm_api.Repositories
         }
     }
 }
+

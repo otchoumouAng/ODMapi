@@ -43,7 +43,7 @@ namespace odm_api.Repositories
                         {
                             lots.Add(new StockLot
                             {
-                                //LotID = reader.GetGuid(reader.GetOrdinal("lotID")),
+                                LotID = reader.GetGuid(reader.GetOrdinal("LotID")),
                                 Reference = reader["Reference"].ToString(),
                                 MagasinID = (int)reader["MagasinID"],
                                 MagasinNom = reader["MagasinNom"].ToString(),

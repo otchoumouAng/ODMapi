@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Localization;
 var builder = WebApplication.CreateBuilder(args);
 
 
-// --- AJOUTEZ CETTE PARTIE ---
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {
     var supportedCultures = new[] { new CultureInfo("en-US") };
@@ -14,7 +13,6 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
     options.SupportedUICultures = supportedCultures;
 });
 
-// --- FIN DE LA PARTIE À AJOUTER ---
 
 
 
@@ -42,13 +40,13 @@ builder.Services.AddScoped<CertificationRepository>();
 builder.Services.AddScoped<GradeRepository>();
 builder.Services.AddScoped<ProduitRepository>();
 builder.Services.AddScoped<EmplacementRepository>();
+builder.Services.AddScoped<ParametreRepository>();
+builder.Services.AddScoped<IMouvementStockRepository, MouvementStockRepository>();
 
 
 builder.Services.AddControllers();
 
-// --- AJOUTEZ CETTE LIGNE ---
 builder.Services.AddLogging();
-// --- FIN DE LA LIGNE À AJOUTER ---
 
 builder.Services.AddCors(options =>
 {
