@@ -3,7 +3,7 @@ namespace odm_api.Models
     public class StockLot
     {
         public Guid LotID { get; set; }
-        public string Reference { get; set; }
+        public string NumeroLot { get; set; }
         public int MagasinID { get; set; }
         public string MagasinNom { get; set; }
         public int ExportateurID { get; set; }
@@ -11,6 +11,8 @@ namespace odm_api.Models
         public int Quantite { get; set; }
         public decimal PoidsBrut { get; set; }
         public decimal PoidsNetAccepte { get; set; }
+        public decimal TareSac { get; set; }
+        public decimal TarePalette { get; set; }
 
         // NOUVEAUX CHAMPS
         public int? ProduitID { get; set; }

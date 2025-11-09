@@ -44,7 +44,7 @@ namespace odm_api.Repositories
                             lots.Add(new StockLot
                             {
                                 LotID = reader.GetGuid(reader.GetOrdinal("LotID")),
-                                Reference = reader["Reference"].ToString(),
+                                NumeroLot = reader["Reference"].ToString(),
                                 MagasinID = (int)reader["MagasinID"],
                                 MagasinNom = reader["MagasinNom"].ToString(),
                                 ExportateurID = (int)reader["ExportateurID"],
@@ -52,6 +52,8 @@ namespace odm_api.Repositories
                                 Quantite = Convert.ToInt32(reader["Quantite"]),
                                 PoidsBrut = (decimal)reader["PoidsBrut"],
                                 PoidsNetAccepte = (decimal)reader["PoidsNetAccepte"],
+                                TareSac = (decimal)reader["TareSacs"],
+                                TarePalette = (decimal)reader["TarePalettes"],
                                 // LECTURE DES NOUVEAUX CHAMPS
                                 ProduitID = reader["ProduitID"] as int?,
                                 LibelleProduit = reader["LibelleProduit"].ToString(),

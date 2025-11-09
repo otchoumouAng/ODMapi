@@ -79,3 +79,9 @@ E:\Odm\ODMapi\obj\Release\net9.0\ODMapi.pdb
 E:\Odm\ODMapi\obj\Release\net9.0\ODMapi.genruntimeconfig.cache
 E:\Odm\ODMapi\obj\Release\net9.0\ref\ODMapi.dll
 E:\Odm\ODMapi\obj\Release\net9.0\ODMapi.sourcelink.json
+E:\Odm\ODMapi\bin\Release\net9.0\publish\web.config
+E:\Odm\ODMapi\bin\Release\net9.0\publish\appsettings.Development.json
+E:\Odm\ODMapi\bin\Release\net9.0\publish\appsettings.json
+E:\Odm\ODMapi\bin\Release\net9.0\publish\ODMapi.deps.json
+E:\Odm\ODMapi\bin\Release\net9.0\publish\ODMapi.runtimeconfig.json
+E:\Odm\ODMapi\bin\Release\net9.0\publish\ODMapi.staticwebassets.endpoints.json

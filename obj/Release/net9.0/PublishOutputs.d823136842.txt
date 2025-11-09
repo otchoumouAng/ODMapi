@@ -1,6 +1,12 @@
 E:\Odm\ODMapi\bin\Release\net9.0\publish\ODMapi.exe
+E:\Odm\ODMapi\bin\Release\net9.0\publish\publish\web.config
 E:\Odm\ODMapi\bin\Release\net9.0\publish\appsettings.Development.json
 E:\Odm\ODMapi\bin\Release\net9.0\publish\appsettings.json
+E:\Odm\ODMapi\bin\Release\net9.0\publish\publish\appsettings.Development.json
+E:\Odm\ODMapi\bin\Release\net9.0\publish\publish\appsettings.json
+E:\Odm\ODMapi\bin\Release\net9.0\publish\publish\ODMapi.deps.json
+E:\Odm\ODMapi\bin\Release\net9.0\publish\publish\ODMapi.runtimeconfig.json
+E:\Odm\ODMapi\bin\Release\net9.0\publish\publish\ODMapi.staticwebassets.endpoints.json
 E:\Odm\ODMapi\bin\Release\net9.0\publish\ODMapi.dll
 E:\Odm\ODMapi\bin\Release\net9.0\publish\ODMapi.deps.json
 E:\Odm\ODMapi\bin\Release\net9.0\publish\ODMapi.runtimeconfig.json

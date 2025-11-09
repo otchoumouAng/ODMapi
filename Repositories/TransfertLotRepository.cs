@@ -131,95 +131,34 @@ namespace odm_api.Repositories
         }
 
         // =================================================================
-        // VÉRIFIEZ QUE VOTRE CODE CONTIENT BIEN CETTE VERSION DE GetTransfertById
+        // MODIFICATION : Remplacement de la requête SQL par la Procédure Stockée
         // =================================================================
 
         /// <summary>
-        /// Récupère un transfert par son *ID DE TRANSFERT* en utilisant une requête SQL directe
-        /// pour garantir que tous les champs nécessaires à la création du mouvement
-        /// de stock (CertificationID, ProduitID, SacTypeID) sont récupérés.
+        /// Récupère un transfert par son *ID DE TRANSFERT* en utilisant 
+        /// la procédure stockée V5_Transfert_Lot_Select.
         /// </summary>
         public TransfertLot? GetTransfertById(Guid id)
         {
-            TransfertLot? transfert = null;
+            // Utilise la procédure de sélection standard
+            var cmd = new SqlCommand("V5_Transfert_Lot_Select");
 
-            // Cette requête est conçue pour être robuste et récupérer UNIQUEMENT
-            // les champs nécessaires à la logique de UpdateReception.
-            string sql = @"
-                SELECT 
-                    TF.tfID AS ID,
-                    TF.tfCampagneID AS CampagneID,
-                    TF.tfSiteID AS SiteID,
-                    TF.tfLotID AS LotID,
-                    TF.tfNumeroExpedition AS NumeroExpedition,
-                
-                    LOT.ltNumeroLot AS NumeroLot,
-                    LOT.ltExportateurID AS ExportateurID,
-                
-                    -- Ajout des champs manquants pour le MouvementStock
-                    LOT.ltCertificationID AS CertificationID,
-                    LOT.ltProduitID AS ProduitID,
-                    
-                    -- Récupération du SacTypeID depuis le Mouvement de Sortie
-                    MS.mvEmballageTypeID AS SacTypeID
+            // Force les filtres "Tous" pour s'assurer de trouver par ID
+            // Les autres paramètres par défaut (-1, '{Tous}', NULL) 
+            // sont gérés par la procédure stockée ou GetTransfertsAvecFiltres.
+            cmd.Parameters.AddWithValue("@EnTransit", 0);
 
-                FROM 
-                    dbo.V5_Transfert_Lot TF
-                LEFT JOIN 
-                    dbo.V2_Lot LOT ON TF.tfLotID = LOT.ltID
-                LEFT JOIN
-                    -- On joint le mouvement de stock de SORTIE (Sens = -1)
-                    dbo.V2_MouvementStock MS ON TF.tfID = MS.mvObjetEnStockID AND MS.mvSens = -1
-                WHERE 
-                    TF.tfID = @ID;
-            ";
+            // GetTransfertsAvecFiltres exécute la SP
+            var transferts = GetTransfertsAvecFiltres(cmd);
 
-            using (var conn = _dbService.GetConnection())
-            {
-                using (var cmd = new SqlCommand(sql, conn))
-                {
-                    cmd.CommandType = CommandType.Text; // C'est du texte SQL, pas une SP
-                    cmd.Parameters.AddWithValue("@ID", id);
-
-                    conn.Open();
-                    using (var reader = cmd.ExecuteReader())
-                    {
-                        if (reader.Read())
-                        {
-                            transfert = new TransfertLot
-                            {
-                                // Mapper les champs essentiels pour la réception
-                                ID = reader.GetGuid(reader.GetOrdinal("ID")),
-                                CampagneID = reader.GetString(reader.GetOrdinal("CampagneID")),
-                                SiteID = reader.GetInt32(reader.GetOrdinal("SiteID")),
-                                LotID = reader.GetGuid(reader.GetOrdinal("LotID")),
-                                
-                                // Ajout de la vérification IsDBNull pour les champs string
-                                NumeroExpedition = reader.IsDBNull(reader.GetOrdinal("NumeroExpedition")) ? null : reader.GetString(reader.GetOrdinal("NumeroExpedition")),
-                                NumeroLot = reader.IsDBNull(reader.GetOrdinal("NumeroLot")) ? null : reader.GetString(reader.GetOrdinal("NumeroLot")),
-                                
-                                ExportateurID = reader.IsDBNull(reader.GetOrdinal("ExportateurID")) ? 0 : reader.GetInt32(reader.GetOrdinal("ExportateurID")), // Assumant 0 par défaut si null
-                                
-                                // Mappage des nouveaux champs
-                                CertificationID = reader.IsDBNull(reader.GetOrdinal("CertificationID")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("CertificationID")),
-                                ProduitID = reader.IsDBNull(reader.GetOrdinal("ProduitID")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("ProduitID")),
-                                SacTypeID = reader.IsDBNull(reader.GetOrdinal("SacTypeID")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("SacTypeID"))
-                                
-                                // Note: Les autres champs (DateExpedition, PoidsExpedition, etc.) 
-                                // ne sont pas lus car ils ne sont pas nécessaires pour 
-                                // la création du Mouvement d'Entrée.
-                            };
-                        }
-                    }
-                }
-            }
-            
-            return transfert;
+            // On filtre en C# pour l'ID spécifique
+            // C'est moins performant qu'une requête directe, mais garantit
+            // que nous utilisons la même source de données que GetAllTransferts.
+            return transferts.FirstOrDefault(t => t.ID == id);
         }
 
-
         // =================================================================
-        // FIN DE LA VÉRIFICATION
+        // FIN DE LA MODIFICATION
         // =================================================================
 
 
@@ -389,8 +328,7 @@ namespace odm_api.Repositories
         private TransfertLot MapTransfertLotFromReader(SqlDataReader reader)
         {
             // Mappage corrigé pour la nullabilité
-            // ATTENTION: CE MAPPER NE LIT PAS CertificationID, ProduitID, SacTypeID
-            // C'est pourquoi GetTransfertById a sa propre requête SQL et mappage.
+            // CE MAPPER LIT MAINTENANT LES CHAMPS REQUIS
             return new TransfertLot
             {
                 ID = reader.GetGuid(reader.GetOrdinal("ID")),
@@ -438,7 +376,12 @@ namespace odm_api.Repositories
                 MagReceptionTheoID = reader.IsDBNull(reader.GetOrdinal("MagReceptionTheoID")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("MagReceptionTheoID")),
                 MagReceptionTheoNom = reader.IsDBNull(reader.GetOrdinal("MagReceptionTheoNom")) ? null : reader.GetString(reader.GetOrdinal("MagReceptionTheoNom")),
                 TypeOperationID = reader.IsDBNull(reader.GetOrdinal("TypeOperationID")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("TypeOperationID")),
-                ModeTransfertID = reader.IsDBNull(reader.GetOrdinal("ModeTransfertID")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("ModeTransfertID"))
+                ModeTransfertID = reader.IsDBNull(reader.GetOrdinal("ModeTransfertID")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("ModeTransfertID")),
+
+                // --- MODIFICATION : Ajout des champs lus depuis la SP ---
+                CertificationID = reader.IsDBNull(reader.GetOrdinal("CertificationID")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("CertificationID")),
+                ProduitID = reader.IsDBNull(reader.GetOrdinal("ProduitID")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("ProduitID")),
+                SacTypeID = reader.IsDBNull(reader.GetOrdinal("SacTypeID")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("SacTypeID"))
             };
         }
     }
