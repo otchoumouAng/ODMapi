@@ -96,6 +96,7 @@ namespace odm_api.Repositories
                 cmd.Parameters.AddWithValue("@poidsnetlivre", mouvement.PoidsNetLivre);
                 cmd.Parameters.AddWithValue("@retention", mouvement.RetentionPoids);
                 cmd.Parameters.AddWithValue("@poidsnetaccepte", mouvement.PoidsNetAccepte);
+                cmd.Parameters.AddWithValue("@NbrePalette", (object)mouvement.NombrePalette ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@CreationUser", (object)mouvement.CreationUtilisateur ?? DBNull.Value);
                 
                 cmd.Parameters.AddWithValue("@EmplacementID", (object)mouvement.EmplacementID ?? DBNull.Value);
@@ -159,6 +160,7 @@ namespace odm_api.Repositories
                 PoidsNetLivre = reader.GetDecimal(reader.GetOrdinal("PoidsNetLivre")),
                 RetentionPoids = reader.GetDecimal(reader.GetOrdinal("RetentionPoids")),
                 PoidsNetAccepte = reader.GetDecimal(reader.GetOrdinal("PoidsNetAccepte")),
+                NombrePalette = reader.IsDBNull(reader.GetOrdinal("NbrePalette")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("NbrePalette")), // <--- CORRIGÉ
                 Statut = reader.GetString(reader.GetOrdinal("Statut")),
                 Commentaire = reader.IsDBNull(reader.GetOrdinal("Commentaire")) ? null : reader.GetString(reader.GetOrdinal("Commentaire")),
                 Desactive = reader.IsDBNull(reader.GetOrdinal("Desactive")) ? null : (bool?)reader.GetBoolean(reader.GetOrdinal("Desactive")),

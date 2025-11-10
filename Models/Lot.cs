@@ -32,9 +32,24 @@ namespace odm_api.Models
         public string ModificationUtilisateur { get; set; }
         public DateTime? ModificationDate { get; set; }
         public byte[]? RowVersionKey { get; set; }
+        // Propriétés utilisées uniquement par GetAll
         public string EstQueueText { get; set; }
         public string EstManuelText { get; set; }
         public string EstReusineText { get; set; }
         public bool? EstFictif { get; set; }
+
+        // Nouvelles propriétés
+        public int? ProduitID { get; set; }
+        public int? SiteID { get; set; }
+        public string SiteNom { get; set; }
+        public string ProduitNom { get; set; }
+        public int? MagasinID { get; set; }
+        public string MagasinDesignation { get; set; }
+        public int? NombrePalette { get; set; }
+        public bool? IsApproved { get; set; }
+        public int? GradeLotID { get; set; }
+        public string LibelleGradeLot { get; set; }
+        public int? TypeSacID { get; set; }
+        public string LibelleTypeSac { get; set; }
     }
 }

@@ -72,6 +72,7 @@ namespace odm_api.Controllers
                     PoidsNetLivre = dto.PoidsNetLivre,
                     RetentionPoids = dto.RetentionPoids,
                     PoidsNetAccepte = dto.PoidsNetAccepte,
+                    NombrePalette = dto.NombrePalette,
                     Statut = dto.Statut,
                     Commentaire = dto.Commentaire,
                     CreationUtilisateur = dto.CreationUtilisateur,

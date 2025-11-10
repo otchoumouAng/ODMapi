@@ -23,9 +23,9 @@ namespace odm_api.Controllers
         }
 
         [HttpGet("{id}")]
-        public IActionResult GetById(Guid id)
+        public IActionResult GetById(Guid id, [FromQuery] int magasinId = -1)
         {
-            var lot = _repository.GetLotById(id);
+            var lot = _repository.GetLotById(id, magasinId);
             return lot != null ? Ok(lot) : NotFound();
         }
     }

@@ -35,6 +35,7 @@ namespace odm_api.Models
         public decimal PoidsNetLivre { get; set; }
         public decimal RetentionPoids { get; set; }
         public decimal PoidsNetAccepte { get; set; }
+        public int? NombrePalette { get; set; }
         public string Statut { get; set; } // Non-nullable (requis)
         public string? Commentaire { get; set; } // Nullable
         public bool? Desactive { get; set; }
@@ -74,6 +75,7 @@ namespace odm_api.Models.DTOs
         public decimal PoidsNetLivre { get; set; }
         public decimal RetentionPoids { get; set; }
         public decimal PoidsNetAccepte { get; set; }
+        public int? NombrePalette { get; set; }
         public string Statut { get; set; }
         public string Commentaire { get; set; }
         public int? ProduitID { get; set; }
