@@ -44,6 +44,9 @@ builder.Services.AddScoped<ParametreRepository>();
 builder.Services.AddScoped<operationTypeRepository>();
 builder.Services.AddScoped<IMouvementStockRepository, MouvementStockRepository>();
 
+builder.Services.AddScoped<PaletteRepository>();
+builder.Services.AddScoped<mouvementPaletteRepository>();
+
 
 builder.Services.AddControllers();
 
